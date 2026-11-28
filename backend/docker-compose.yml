@@ -1,0 +1,50 @@
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fitcheck-api
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=fitcheck;Username=fitcheck_user;Password=local_dev_password"
+
+      Jwt__Key: "LOCAL_DEV_SECRET_KEY_CHANGE_THIS_TO_A_LONG_RANDOM_SECRET_123456"
+      Jwt__Issuer: "FitCheck"
+      Jwt__Audience: "FitCheckUsers"
+      Jwt__ExpiresInMinutes: 60
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+  db:
+    image: postgres:17
+    container_name: fitcheck-db
+    environment:
+      POSTGRES_DB: fitcheck
+      POSTGRES_USER: fitcheck_user
+      POSTGRES_PASSWORD: local_dev_password
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - fitcheck_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fitcheck_user -d fitcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+    restart: unless-stopped
+
+volumes:
+  fitcheck_postgres_data:
