@@ -6,6 +6,7 @@ using FitCheck.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using FitCheck.Infrastructure.Data.Seeders;
+using FitCheck.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -76,6 +77,8 @@ builder.Services.AddAuthentication(
     });
 
 builder.Services.AddAuthorization();
+
+builder.Services.AddScoped<IShareCodeService, ShareCodeService>();
 
 var app = builder.Build();
 

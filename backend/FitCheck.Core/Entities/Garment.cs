@@ -16,6 +16,9 @@ public class Garment
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    public ICollection<GarmentShareCode> ShareCodes { get; set; }
+    = new List<GarmentShareCode>();
+
     public ICollection<GarmentMeasurement> Measurements { get; set; }
         = new List<GarmentMeasurement>();
 }

@@ -78,6 +78,39 @@ namespace FitCheck.Infrastructure.Migrations
                     b.ToTable("garment_measurements", (string)null);
                 });
 
+            modelBuilder.Entity("FitCheck.Core.Entities.GarmentShareCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GarmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("GarmentId");
+
+                    b.ToTable("garment_share_codes", (string)null);
+                });
+
             modelBuilder.Entity("FitCheck.Core.Entities.MeasurementType", b =>
                 {
                     b.Property<Guid>("Id")
@@ -156,9 +189,22 @@ namespace FitCheck.Infrastructure.Migrations
                     b.Navigation("MeasurementType");
                 });
 
+            modelBuilder.Entity("FitCheck.Core.Entities.GarmentShareCode", b =>
+                {
+                    b.HasOne("FitCheck.Core.Entities.Garment", "Garment")
+                        .WithMany("ShareCodes")
+                        .HasForeignKey("GarmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Garment");
+                });
+
             modelBuilder.Entity("FitCheck.Core.Entities.Garment", b =>
                 {
                     b.Navigation("Measurements");
+
+                    b.Navigation("ShareCodes");
                 });
 
             modelBuilder.Entity("FitCheck.Core.Entities.MeasurementType", b =>

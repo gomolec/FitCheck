@@ -19,6 +19,9 @@ public class ApplicationDbContext : DbContext
     public DbSet<GarmentMeasurement> GarmentMeasurements =>
         Set<GarmentMeasurement>();
 
+    public DbSet<GarmentShareCode> GarmentShareCodes
+    => Set<GarmentShareCode>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -101,6 +104,28 @@ public class ApplicationDbContext : DbContext
                 .WithMany(t => t.GarmentMeasurements)
                 .HasForeignKey(m => m.MeasurementTypeId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<GarmentShareCode>(entity =>
+        {
+            entity.ToTable("garment_share_codes");
+
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.Code)
+                .IsRequired()
+                .HasMaxLength(8);
+
+            entity.HasIndex(x => x.Code)
+                .IsUnique();
+
+            entity.Property(x => x.IsActive)
+                .IsRequired();
+
+            entity.HasOne(x => x.Garment)
+                .WithMany(g => g.ShareCodes)
+                .HasForeignKey(x => x.GarmentId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

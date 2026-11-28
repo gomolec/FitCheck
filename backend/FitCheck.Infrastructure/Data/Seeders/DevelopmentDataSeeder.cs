@@ -12,16 +12,16 @@ public static class DevelopmentDataSeeder
         // 1. Użytkownicy
 
         var user1 = await db.Users
-            .FirstOrDefaultAsync(x => x.Email == "test@fitcheck.com");
+            .FirstOrDefaultAsync(x => x.Email == "test@example.com");
 
         if (user1 == null)
         {
             user1 = new User
             {
                 Id = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
-                Email = "test@fitcheck.com",
+                Email = "test@example.com",
                 Username = "TestUser",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("FitCheck123!"),
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("test"),
                 Role = "User",
                 CreatedAt = DateTime.UtcNow
             };
