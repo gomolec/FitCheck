@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using FitCheck.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using FitCheck.Infrastructure.Data.Seeders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -77,6 +78,22 @@ builder.Services.AddAuthentication(
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+
+// Migracje i seedowanie bazy danych.
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var db = scope.ServiceProvider
+        .GetRequiredService<ApplicationDbContext>();
+
+    // Tworzy brakujące tabele i aktualizuje schemat bazy.
+    await db.Database.MigrateAsync();
+
+    // Dodaje początkowe dane.
+    await DatabaseSeeder.SeedAsync(
+        db,
+        app.Environment.IsDevelopment()
+    );
+}
 
 // Swagger
 if (app.Environment.IsDevelopment())
