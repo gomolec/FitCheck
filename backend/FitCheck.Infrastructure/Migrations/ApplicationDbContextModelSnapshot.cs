@@ -22,6 +22,78 @@ namespace FitCheck.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FitCheck.Core.Entities.Garment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("SizeLabel")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("garments", (string)null);
+                });
+
+            modelBuilder.Entity("FitCheck.Core.Entities.GarmentMeasurement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GarmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MeasurementTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("ValueCm")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GarmentId");
+
+                    b.HasIndex("MeasurementTypeId");
+
+                    b.ToTable("garment_measurements", (string)null);
+                });
+
+            modelBuilder.Entity("FitCheck.Core.Entities.MeasurementType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("measurement_types", (string)null);
+                });
+
             modelBuilder.Entity("FitCheck.Core.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -36,11 +108,6 @@ namespace FitCheck.Infrastructure.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");
@@ -50,12 +117,58 @@ namespace FitCheck.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Email")
-                        .IsUnique();
-
                     b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("FitCheck.Core.Entities.Garment", b =>
+                {
+                    b.HasOne("FitCheck.Core.Entities.User", "User")
+                        .WithMany("Garments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FitCheck.Core.Entities.GarmentMeasurement", b =>
+                {
+                    b.HasOne("FitCheck.Core.Entities.Garment", "Garment")
+                        .WithMany("Measurements")
+                        .HasForeignKey("GarmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FitCheck.Core.Entities.MeasurementType", "MeasurementType")
+                        .WithMany("GarmentMeasurements")
+                        .HasForeignKey("MeasurementTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Garment");
+
+                    b.Navigation("MeasurementType");
+                });
+
+            modelBuilder.Entity("FitCheck.Core.Entities.Garment", b =>
+                {
+                    b.Navigation("Measurements");
+                });
+
+            modelBuilder.Entity("FitCheck.Core.Entities.MeasurementType", b =>
+                {
+                    b.Navigation("GarmentMeasurements");
+                });
+
+            modelBuilder.Entity("FitCheck.Core.Entities.User", b =>
+                {
+                    b.Navigation("Garments");
                 });
 #pragma warning restore 612, 618
         }

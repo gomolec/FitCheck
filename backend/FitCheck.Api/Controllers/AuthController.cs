@@ -44,7 +44,7 @@ public class AuthController : ControllerBase
         var user = new User
         {
             Id = Guid.NewGuid(),
-            Name = request.Name.Trim(),
+            Username = request.Username.Trim(),
             Email = email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
             Role = "User",
@@ -101,7 +101,7 @@ public class AuthController : ControllerBase
         return Ok(new UserResponse
         {
             Id = user.Id,
-            Name = user.Name,
+            Username = user.Username,
             Email = user.Email,
             Role = user.Role
         });
@@ -126,7 +126,7 @@ public class AuthController : ControllerBase
         var claims = new[]
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Name, user.Name),
+            new Claim(ClaimTypes.Name, user.Username),
             new Claim(ClaimTypes.Email, user.Email),
             new Claim(ClaimTypes.Role, user.Role)
         };
@@ -155,7 +155,7 @@ public class AuthController : ControllerBase
             User = new UserResponse
             {
                 Id = user.Id,
-                Name = user.Name,
+                Username = user.Username,
                 Email = user.Email,
                 Role = user.Role
             }
