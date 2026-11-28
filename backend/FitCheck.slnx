@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="FitCheck.Api/FitCheck.Api.csproj" />
+  <Project Path="FitCheck.Core/FitCheck.Core.csproj" />
+  <Project Path="FitCheck.Infrastructure/FitCheck.Infrastructure.csproj" />
 </Solution>
