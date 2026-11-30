@@ -7,6 +7,8 @@ public class CreateGarmentRequest
     [StringLength(150)]
     public string? Name { get; set; }
 
+    public Guid CategoryId { get; set; }
+
     [StringLength(50)]
     public string? SizeLabel { get; set; }
 
