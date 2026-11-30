@@ -22,11 +22,39 @@ namespace FitCheck.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FitCheck.Core.Entities.Category", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("character varying")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("categories", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("e858197a-5bdd-4f7d-98cf-bb6ab80e8b90"),
+                            Name = "Bez kategorii"
+                        });
+                });
+
             modelBuilder.Entity("FitCheck.Core.Entities.Garment", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -47,6 +75,8 @@ namespace FitCheck.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
 
                     b.HasIndex("UserId");
 
@@ -162,10 +192,18 @@ namespace FitCheck.Infrastructure.Migrations
 
             modelBuilder.Entity("FitCheck.Core.Entities.Garment", b =>
                 {
+                    b.HasOne("FitCheck.Core.Entities.Category", "Category")
+                        .WithMany("Garments")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("FitCheck.Core.Entities.User", "User")
                         .WithMany("Garments")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Category");
 
                     b.Navigation("User");
                 });
@@ -198,6 +236,11 @@ namespace FitCheck.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Garment");
+                });
+
+            modelBuilder.Entity("FitCheck.Core.Entities.Category", b =>
+                {
+                    b.Navigation("Garments");
                 });
 
             modelBuilder.Entity("FitCheck.Core.Entities.Garment", b =>

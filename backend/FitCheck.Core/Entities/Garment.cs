@@ -8,6 +8,10 @@ public class Garment
 
     public User? User { get; set; }
 
+    public Guid CategoryId { get; set; } = Category.UnspecifiedId;
+
+    public Category Category { get; set; } = null!;
+
     public string? Name { get; set; }
 
     public string? SizeLabel { get; set; }

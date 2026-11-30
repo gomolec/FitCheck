@@ -12,6 +12,8 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<Category> Categories => Set<Category>();
+
     public DbSet<Garment> Garments => Set<Garment>();
 
     public DbSet<MeasurementType> MeasurementTypes => Set<MeasurementType>();
@@ -51,11 +53,31 @@ public class ApplicationDbContext : DbContext
                 .IsRequired();
         });
 
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.ToTable("categories");
+
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Id).HasColumnName("id");
+            entity.Property(c => c.Name)
+                .HasColumnName("name")
+                .HasColumnType("character varying")
+                .IsRequired();
+
+            entity.HasData(new { Id = Category.UnspecifiedId, Name = "Bez kategorii" });
+        });
+
         modelBuilder.Entity<Garment>(entity =>
         {
             entity.ToTable("garments");
 
             entity.HasKey(g => g.Id);
+            entity.Property(g => g.CategoryId).HasColumnName("category_id");
+
+            entity.HasOne(g => g.Category)
+                .WithMany(c => c.Garments)
+                .HasForeignKey(g => g.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.Property(g => g.Name)
                 .HasMaxLength(150);
