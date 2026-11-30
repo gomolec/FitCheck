@@ -211,6 +211,7 @@ public class GarmentsController : ControllerBase
         return new GarmentResponse
         {
             Id = garment.Id,
+            CategoryId = garment.CategoryId,
             Name = garment.Name,
             SizeLabel = garment.SizeLabel,
             ImageUrl = garment.ImageUrl,

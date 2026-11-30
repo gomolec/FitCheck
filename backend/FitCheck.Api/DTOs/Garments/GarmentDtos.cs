@@ -27,6 +27,7 @@ public class GarmentMeasurementRequest
 public class GarmentResponse
 {
     public Guid Id { get; set; }
+    public Guid CategoryId { get; set; }
     public string? Name { get; set; }
     public string? SizeLabel { get; set; }
     public string? ImageUrl { get; set; }
