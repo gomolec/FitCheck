@@ -29,7 +29,8 @@ class AuthRepository {
     return token != null && token.isNotEmpty;
   }
 
-  /// `POST auth/login` → `{ token }`. Stores the token on success.
+  /// `POST auth/login` → `{ accessToken, tokenType, expiresAt, user }`.
+  /// Stores the access token on success.
   Future<void> login({required String email, required String password}) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
@@ -37,7 +38,7 @@ class AuthRepository {
         data: {'email': email, 'password': password},
         options: Options(extra: {AuthInterceptor.skipAuth: true}),
       );
-      final token = response.data?['token'];
+      final token = response.data?['accessToken'];
       if (token is! String || token.isEmpty) {
         throw const AuthException('Serwer nie zwrócił tokenu.');
       }
