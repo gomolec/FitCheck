@@ -1,5 +1,4 @@
-﻿
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using FitCheck.Api.DTOs.Auth;
@@ -12,6 +11,9 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace FitCheck.Api.Controllers;
 
+/// <summary>
+/// Endpointy obsługujące rejestrację, logowanie oraz pobieranie danych zalogowanego użytkownika.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public class AuthController : ControllerBase
@@ -27,8 +29,20 @@ public class AuthController : ControllerBase
         _configuration = configuration;
     }
 
+    /// <summary>
+    /// Rejestruje nowe konto użytkownika i zwraca token JWT.
+    /// </summary>
+    /// <remarks>
+    /// Nie wymaga tokenu JWT.
+    /// Adres e-mail jest normalizowany (przycięcie białych znaków i zamiana na małe litery).
+    /// Nowe konto otrzymuje domyślną rolę <c>User</c>, a hasło jest haszowane algorytmem BCrypt.
+    /// </remarks>
+    /// <param name="request">Dane rejestracyjne nowego użytkownika (nazwa, e-mail, hasło).</param>
+    /// <returns>Token dostępowy JWT, czas wygaśnięcia oraz dane utworzonego użytkownika.</returns>
     [HttpPost("register")]
     [AllowAnonymous]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
         var email = request.Email.Trim().ToLowerInvariant();
@@ -57,8 +71,20 @@ public class AuthController : ControllerBase
         return Ok(CreateAuthResponse(user));
     }
 
+    /// <summary>
+    /// Loguje użytkownika na podstawie adresu e-mail i hasła oraz zwraca token JWT.
+    /// </summary>
+    /// <remarks>
+    /// Nie wymaga tokenu JWT.
+    /// Weryfikuje poprawność hasła względem haszu zapisanego w bazie danych (BCrypt).
+    /// W przypadku błędnych danych logowania zwraca status 401 bez ujawniania, czy konto istnieje.
+    /// </remarks>
+    /// <param name="request">Dane logowania użytkownika (e-mail oraz hasło).</param>
+    /// <returns>Token dostępowy JWT, typ tokenu, czas wygaśnięcia oraz dane użytkownika.</returns>
     [HttpPost("login")]
     [AllowAnonymous]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login(LoginRequest request)
     {
         var email = request.Email.Trim().ToLowerInvariant();
@@ -78,8 +104,19 @@ public class AuthController : ControllerBase
         return Ok(CreateAuthResponse(user));
     }
 
+    /// <summary>
+    /// Zwraca profil aktualnie uwierzytelnionego użytkownika.
+    /// </summary>
+    /// <remarks>
+    /// Wymaga poprawnego tokenu JWT w nagłówku <c>Authorization: Bearer &lt;token&gt;</c>.
+    /// Identyfikator użytkownika odczytywany jest z oświadczenia (claim) <c>NameIdentifier</c>.
+    /// </remarks>
+    /// <returns>Podstawowe dane zalogowanego użytkownika (ID, nazwa, e-mail, rola).</returns>
     [HttpGet("me")]
     [Authorize]
+    [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Me()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
