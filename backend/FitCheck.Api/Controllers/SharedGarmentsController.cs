@@ -1,4 +1,3 @@
-
 using FitCheck.Api.DTOs.Garments;
 using FitCheck.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -7,6 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FitCheck.Api.Controllers;
 
+/// <summary>
+/// Publiczne endpointy umożliwiające podgląd udostępnionego ubrania na podstawie kodu udostępniania.
+/// </summary>
 [ApiController]
 [Route("api/shared-garments")]
 public class SharedGarmentsController : ControllerBase
@@ -18,9 +20,21 @@ public class SharedGarmentsController : ControllerBase
         _db = db;
     }
 
-    // GET /api/shared-garments/{code}
+    /// <summary>
+    /// Pobiera publiczne informacje oraz pomiary ubrania na podstawie kodu udostępniania.
+    /// </summary>
+    /// <remarks>
+    /// Nie wymaga tokenu JWT (<c>[AllowAnonymous]</c>).
+    /// Kod jest normalizowany (przycięcie białych znaków i zamiana na wielkie litery) oraz sprawdzany pod kątem aktywności (<c>IsActive == true</c>) i ważności (<c>ExpiresAt == null</c> lub w przyszłości w czasie UTC).
+    /// Zwraca błąd <c>404 Not Found</c>, jeśli kod nie istnieje, jest nieaktywny lub wygasł.
+    /// </remarks>
+    /// <param name="code">Kod udostępniania przypisany do ubrania.</param>
+    /// <param name="cancellationToken">Token anulowania żądania.</param>
+    /// <returns>Podstawowe dane ubrania (nazwa, rozmiar) oraz lista jego pomiarów w centymetrach.</returns>
     [AllowAnonymous]
     [HttpGet("{code}")]
+    [ProducesResponseType(typeof(SharedGarmentResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetByShareCode(
         string code,
         CancellationToken cancellationToken)

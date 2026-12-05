@@ -1,4 +1,3 @@
-
 using System.Security.Claims;
 using FitCheck.Api.DTOs.Garments;
 using FitCheck.Core.Entities;
@@ -10,6 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FitCheck.Api.Controllers;
 
+/// <summary>
+/// Endpointy zarządzające kodami udostępniania ubrań należących do zalogowanego użytkownika.
+/// </summary>
 [ApiController]
 [Route("api")]
 [Authorize]
@@ -38,9 +40,23 @@ public class ShareCodesController : ControllerBase
         return parsedUserId;
     }
 
-    // POST /api/garments/{garmentId}/share-codes
-    // Generuje nowy kod i dezaktywuje poprzedni.
+    /// <summary>
+    /// Generuje nowy kod udostępniania dla wskazanego ubrania i dezaktywuje jego poprzednie aktywne kody.
+    /// </summary>
+    /// <remarks>
+    /// Wymaga poprawnego tokenu JWT w nagłówku <c>Authorization: Bearer &lt;token&gt;</c>.
+    /// Dotyczy wyłącznie ubrania należącego do zalogowanego użytkownika.
+    /// Operacja odbywa się w transakcji o poziomie izolacji <c>Serializable</c> i zapisuje dezaktywację starych kodów przed utworzeniem nowego ze względu na unikatowy indeks aktywnego kodu w bazie danych.
+    /// Opcjonalnie ustawia datę wygaśnięcia na podstawie <c>ExpiresInDays</c> (w czasie UTC).
+    /// </remarks>
+    /// <param name="garmentId">Identyfikator ubrania (GUID), dla którego generowany jest kod.</param>
+    /// <param name="request">Parametry generowania kodu, w tym opcjonalny czas ważności w dniach.</param>
+    /// <param name="cancellationToken">Token anulowania żądania.</param>
+    /// <returns>Utworzony kod udostępniania wraz z nagłówkiem lokalizacji publicznego zasobu ubrania.</returns>
     [HttpPost("garments/{garmentId:guid}/share-codes")]
+    [ProducesResponseType(typeof(ShareCodeResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Create(
         Guid garmentId,
         CreateShareCodeRequest request,
@@ -103,9 +119,20 @@ public class ShareCodesController : ControllerBase
             MapToResponse(shareCode));
     }
 
-    // GET /api/garments/{garmentId}/share-codes
-    // Lista kodów konkretnego ubrania.
+    /// <summary>
+    /// Pobiera listę wszystkich kodów udostępniania utworzonych dla wskazanego ubrania.
+    /// </summary>
+    /// <remarks>
+    /// Wymaga poprawnego tokenu JWT w nagłówku <c>Authorization: Bearer &lt;token&gt;</c>.
+    /// Zwraca kody wyłącznie dla ubrania należącego do zalogowanego użytkownika, posortowane malejąco według daty utworzenia.
+    /// </remarks>
+    /// <param name="garmentId">Identyfikator ubrania (GUID).</param>
+    /// <param name="cancellationToken">Token anulowania żądania.</param>
+    /// <returns>Lista kodów udostępniania przypisanych do ubrania.</returns>
     [HttpGet("garments/{garmentId:guid}/share-codes")]
+    [ProducesResponseType(typeof(IEnumerable<ShareCodeResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetForGarment(
         Guid garmentId,
         CancellationToken cancellationToken)
@@ -131,9 +158,23 @@ public class ShareCodesController : ControllerBase
         return Ok(codes.Select(MapToResponse));
     }
 
-    // PATCH /api/share-codes/{id}/status
-    // Aktywacja lub dezaktywacja kodu.
+    /// <summary>
+    /// Aktywuje lub dezaktywuje wskazany kod udostępniania.
+    /// </summary>
+    /// <remarks>
+    /// Wymaga poprawnego tokenu JWT w nagłówku <c>Authorization: Bearer &lt;token&gt;</c>.
+    /// Dotyczy wyłącznie kodu przypisanego do ubrania należącego do zalogowanego użytkownika.
+    /// Przy próbie aktywacji (<c>IsActive = true</c>) weryfikuje, czy kod nie wygasł, a następnie dezaktywuje pozostałe aktywne kody tego ubrania.
+    /// </remarks>
+    /// <param name="id">Identyfikator kodu udostępniania (GUID).</param>
+    /// <param name="request">Nowy stan aktywności kodu (<c>IsActive</c>).</param>
+    /// <param name="cancellationToken">Token anulowania żądania.</param>
+    /// <returns>Zaktualizowane informacje o kodzie udostępniania.</returns>
     [HttpPatch("share-codes/{id:guid}/status")]
+    [ProducesResponseType(typeof(ShareCodeResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateStatus(
         Guid id,
         UpdateShareCodeStatusRequest request,
@@ -186,9 +227,20 @@ public class ShareCodesController : ControllerBase
         return Ok(MapToResponse(shareCode));
     }
 
-    // DELETE /api/share-codes/{id}
-    // Usunięcie kodu.
+    /// <summary>
+    /// Trwale usuwa wskazany kod udostępniania.
+    /// </summary>
+    /// <remarks>
+    /// Wymaga poprawnego tokenu JWT w nagłówku <c>Authorization: Bearer &lt;token&gt;</c>.
+    /// Operacja jest nieodwracalna i dotyczy wyłącznie kodu należącego do ubrania zalogowanego użytkownika.
+    /// </remarks>
+    /// <param name="id">Identyfikator usuwanego kodu udostępniania (GUID).</param>
+    /// <param name="cancellationToken">Token anulowania żądania.</param>
+    /// <returns>Brak treści (<c>204 No Content</c>) po pomyślnym usunięciu kodu.</returns>
     [HttpDelete("share-codes/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(
         Guid id,
         CancellationToken cancellationToken)
