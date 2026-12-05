@@ -15,4 +15,7 @@ public class User
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<Garment> Garments { get; set; } = new List<Garment>();
+
+    public ICollection<Wardrobe> Wardrobes { get; set; }
+    = new List<Wardrobe>();
 }

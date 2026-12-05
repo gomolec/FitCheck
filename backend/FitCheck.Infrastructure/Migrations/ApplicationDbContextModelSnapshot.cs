@@ -190,6 +190,48 @@ namespace FitCheck.Infrastructure.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("FitCheck.Core.Entities.Wardrobe", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("wardrobes", (string)null);
+                });
+
+            modelBuilder.Entity("FitCheck.Core.Entities.WardrobeGarment", b =>
+                {
+                    b.Property<Guid>("WardrobeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GarmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("WardrobeId", "GarmentId");
+
+                    b.HasIndex("GarmentId");
+
+                    b.ToTable("wardrobe_garments", (string)null);
+                });
+
             modelBuilder.Entity("FitCheck.Core.Entities.Garment", b =>
                 {
                     b.HasOne("FitCheck.Core.Entities.Category", "Category")
@@ -238,6 +280,36 @@ namespace FitCheck.Infrastructure.Migrations
                     b.Navigation("Garment");
                 });
 
+            modelBuilder.Entity("FitCheck.Core.Entities.Wardrobe", b =>
+                {
+                    b.HasOne("FitCheck.Core.Entities.User", "User")
+                        .WithMany("Wardrobes")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FitCheck.Core.Entities.WardrobeGarment", b =>
+                {
+                    b.HasOne("FitCheck.Core.Entities.Garment", "Garment")
+                        .WithMany()
+                        .HasForeignKey("GarmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FitCheck.Core.Entities.Wardrobe", "Wardrobe")
+                        .WithMany("WardrobeGarments")
+                        .HasForeignKey("WardrobeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Garment");
+
+                    b.Navigation("Wardrobe");
+                });
+
             modelBuilder.Entity("FitCheck.Core.Entities.Category", b =>
                 {
                     b.Navigation("Garments");
@@ -258,6 +330,13 @@ namespace FitCheck.Infrastructure.Migrations
             modelBuilder.Entity("FitCheck.Core.Entities.User", b =>
                 {
                     b.Navigation("Garments");
+
+                    b.Navigation("Wardrobes");
+                });
+
+            modelBuilder.Entity("FitCheck.Core.Entities.Wardrobe", b =>
+                {
+                    b.Navigation("WardrobeGarments");
                 });
 #pragma warning restore 612, 618
         }
