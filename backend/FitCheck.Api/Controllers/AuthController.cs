@@ -11,6 +11,7 @@ using Microsoft.IdentityModel.Tokens;
 using Swashbuckle.AspNetCore.Filters;
 using FitCheck.Api.Swagger.Examples;
 
+
 namespace FitCheck.Api.Controllers;
 
 /// <summary>
@@ -206,4 +207,67 @@ public class AuthController : ControllerBase
             }
         };
     }
+
+    /// <summary>
+    /// Zmienia hasło zalogowanego użytkownika.
+    /// </summary>
+    /// <remarks>
+    /// Wymaga poprawnego tokenu JWT w nagłówku
+    /// <c>Authorization: Bearer &lt;token&gt;</c>.
+    /// Użytkownik musi podać aktualne hasło oraz nowe hasło.
+    /// Nowe hasło jest zapisywane w bazie wyłącznie w postaci hasha BCrypt.
+    /// </remarks>
+    /// /// <param name="cancellationToken">Token anulowania operacji.</param>
+    /// <param name="request">Aktualne i nowe hasło użytkownika.</param>
+    /// <returns>Brak treści (204 No Content) po pomyślnej zmianie hasła.</returns>
+    [Authorize]
+    [HttpPost("change-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ChangePassword(
+        ChangePasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!Guid.TryParse(userIdClaim, out var userId))
+            return Unauthorized();
+
+        var user = await _db.Users
+            .FirstOrDefaultAsync(
+                u => u.Id == userId,
+                cancellationToken);
+
+        if (user == null)
+            return NotFound();
+
+        if (!BCrypt.Net.BCrypt.Verify(
+            request.CurrentPassword,
+            user.PasswordHash))
+        {
+            return BadRequest(new
+            {
+                message = "Aktualne hasło jest nieprawidłowe."
+            });
+        }
+
+        if (request.CurrentPassword == request.NewPassword)
+        {
+            return BadRequest(new
+            {
+                message = "Nowe hasło musi być inne niż aktualne."
+            });
+        }
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(
+            request.NewPassword);
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return NoContent();
+    }
+
+    
 }
