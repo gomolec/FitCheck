@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Swashbuckle.AspNetCore.Filters;
+using FitCheck.Api.Swagger.Examples;
 
 namespace FitCheck.Api.Controllers;
 
@@ -40,6 +42,9 @@ public class AuthController : ControllerBase
     /// <param name="request">Dane rejestracyjne nowego użytkownika (nazwa, e-mail, hasło).</param>
     /// <returns>Token dostępowy JWT, czas wygaśnięcia oraz dane utworzonego użytkownika.</returns>
     [HttpPost("register")]
+    [SwaggerRequestExample(
+    typeof(RegisterRequest),
+    typeof(RegisterRequestExample))]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -82,6 +87,9 @@ public class AuthController : ControllerBase
     /// <param name="request">Dane logowania użytkownika (e-mail oraz hasło).</param>
     /// <returns>Token dostępowy JWT, typ tokenu, czas wygaśnięcia oraz dane użytkownika.</returns>
     [HttpPost("login")]
+    [SwaggerRequestExample(
+    typeof(LoginRequest),
+    typeof(LoginRequestExample))]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

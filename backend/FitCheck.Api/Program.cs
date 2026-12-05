@@ -8,6 +8,7 @@ using Microsoft.OpenApi;
 using FitCheck.Infrastructure.Data.Seeders;
 using FitCheck.Infrastructure.Services;
 using System.Reflection;
+using Swashbuckle.AspNetCore.Filters;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +29,10 @@ builder.Services.AddSwaggerGen(options =>
 
     options.IncludeXmlComments(xmlPath);
 
+    options.ExampleFilters();
+
+    
+
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -43,6 +48,8 @@ builder.Services.AddSwaggerGen(options =>
         [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 });
+
+builder.Services.AddSwaggerExamplesFromAssemblyOf<Program>();
 
 // CORS pod Fluttera
 builder.Services.AddCors(options =>
