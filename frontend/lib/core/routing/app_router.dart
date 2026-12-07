@@ -8,6 +8,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/check/presentation/check_screen.dart';
 import '../../features/measurements/presentation/add_measurements_screen.dart';
 import '../../features/measurements/presentation/measurements_screen.dart';
+import '../../features/scanner/presentation/garment_scanner_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/wardrobe/presentation/wardrobe_screen.dart';
 import 'app_routes.dart';
@@ -87,6 +88,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.addMeasurements,
         builder: (context, state) => const AddMeasurementsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.scanner,
+        builder: (context, state) => const GarmentScannerScreen(),
       ),
     ],
   );

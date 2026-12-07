@@ -156,7 +156,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             context,
             label: 'Email',
             controller: _email,
-            hintText: 'admin@fitcheck.pl',
+            hintText: 'test@example.com',
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
             textInputAction: TextInputAction.next,

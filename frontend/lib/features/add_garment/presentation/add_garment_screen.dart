@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/routing/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
 import '../data/garment_repository.dart';
 import '../domain/garment.dart';
 
@@ -109,9 +111,49 @@ class _AddGarmentScreenState extends ConsumerState<AddGarmentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).extension<AppColors>() ?? AppColors.light;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Dodaj ubranie')),
-      body: Stepper(
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            padding: const EdgeInsets.all(14),
+            color: colors.noteYellow,
+            child: Row(
+              children: [
+                Icon(Icons.straighten, color: colors.ink),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Skaner ubrań (prototyp)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: colors.ink,
+                        ),
+                      ),
+                      Text(
+                        'Zmierz ubranie ze zdjęcia z kartką A4',
+                        style: TextStyle(fontSize: 13, color: colors.ink2),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: () => context.push(AppRoutes.scanner),
+                  child: const Text('Skanuj'),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Stepper(
         currentStep: _step,
         onStepContinue: _saving ? null : _continue,
         onStepCancel: _step == _measurementsStep ? _back : null,
@@ -198,6 +240,9 @@ class _AddGarmentScreenState extends ConsumerState<AddGarmentScreen> {
               alignment: Alignment.centerLeft,
               child: SelectableText(_code ?? ''),
             ),
+          ),
+        ],
+      ),
           ),
         ],
       ),

@@ -7,4 +7,5 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const measurements = '/measurements';
   static const addMeasurements = '/measurements/add';
+  static const scanner = '/scanner';
 }
