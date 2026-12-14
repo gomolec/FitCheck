@@ -24,6 +24,11 @@ public class ApplicationDbContext : DbContext
     public DbSet<GarmentShareCode> GarmentShareCodes
     => Set<GarmentShareCode>();
 
+    public DbSet<Wardrobe> Wardrobes => Set<Wardrobe>();
+
+    public DbSet<WardrobeGarment> WardrobeGarments
+        => Set<WardrobeGarment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -146,6 +151,49 @@ public class ApplicationDbContext : DbContext
 
             entity.HasOne(x => x.Garment)
                 .WithMany(g => g.ShareCodes)
+                .HasForeignKey(x => x.GarmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Wardrobe>(entity =>
+{
+    entity.ToTable("wardrobes");
+
+    entity.HasKey(x => x.Id);
+
+    entity.Property(x => x.Name)
+        .IsRequired()
+        .HasMaxLength(100);
+
+    entity.Property(x => x.CreatedAt)
+        .IsRequired();
+
+    entity.HasOne(x => x.User)
+        .WithMany(x => x.Wardrobes)
+        .HasForeignKey(x => x.UserId)
+        .OnDelete(DeleteBehavior.Cascade);
+    });
+
+        modelBuilder.Entity<WardrobeGarment>(entity =>
+        {
+            entity.ToTable("wardrobe_garments");
+
+            entity.HasKey(x => new
+            {
+                x.WardrobeId,
+                x.GarmentId
+            });
+
+            entity.Property(x => x.AddedAt)
+                .IsRequired();
+
+            entity.HasOne(x => x.Wardrobe)
+                .WithMany(x => x.WardrobeGarments)
+                .HasForeignKey(x => x.WardrobeId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.Garment)
+                .WithMany()
                 .HasForeignKey(x => x.GarmentId)
                 .OnDelete(DeleteBehavior.Cascade);
         });

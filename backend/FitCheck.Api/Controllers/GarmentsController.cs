@@ -8,6 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FitCheck.Api.Controllers;
 
+/// <summary>
+/// Endpointy zarządzające garderobą oraz pomiarami ubrań zalogowanego użytkownika.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -27,8 +30,17 @@ public class GarmentsController : ControllerBase
         return Guid.TryParse(userId, out var id) ? id : null;
     }
 
-    // GET: api/garments
+    /// <summary>
+    /// Pobiera listę wszystkich ubrań należących do zalogowanego użytkownika.
+    /// </summary>
+    /// <remarks>
+    /// Wymaga poprawnego tokenu JWT w nagłówku <c>Authorization: Bearer &lt;token&gt;</c>.
+    /// Zwraca wyłącznie ubrania przypisane do bieżącego użytkownika, posortowane malejąco według daty utworzenia, wraz z pomiarami.
+    /// </remarks>
+    /// <returns>Lista ubrań użytkownika wraz z przypisanymi pomiarami.</returns>
     [HttpGet]
+    [ProducesResponseType(typeof(IEnumerable<GarmentResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetMyGarments()
     {
         var userId = GetCurrentUserId();
@@ -47,8 +59,19 @@ public class GarmentsController : ControllerBase
         return Ok(garments.Select(MapToResponse));
     }
 
-    // GET: api/garments/{id}
+    /// <summary>
+    /// Pobiera szczegóły wskazanego ubrania należącego do zalogowanego użytkownika.
+    /// </summary>
+    /// <remarks>
+    /// Wymaga poprawnego tokenu JWT w nagłówku <c>Authorization: Bearer &lt;token&gt;</c>.
+    /// Zwraca błąd <c>404 Not Found</c>, jeśli ubranie nie istnieje lub należy do innego użytkownika.
+    /// </remarks>
+    /// <param name="id">Identyfikator ubrania (GUID).</param>
+    /// <returns>Szczegóły ubrania wraz z listą pomiarów.</returns>
     [HttpGet("{id:guid}")]
+    [ProducesResponseType(typeof(GarmentResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetGarment(Guid id)
     {
         var userId = GetCurrentUserId();
@@ -68,8 +91,19 @@ public class GarmentsController : ControllerBase
         return Ok(MapToResponse(garment));
     }
 
-    // POST: api/garments
+    /// <summary>
+    /// Dodaje nowe ubranie wraz z pomiarami do garderoby zalogowanego użytkownika.
+    /// </summary>
+    /// <remarks>
+    /// Wymaga poprawnego tokenu JWT w nagłówku <c>Authorization: Bearer &lt;token&gt;</c>.
+    /// Weryfikuje, czy identyfikatory typów pomiarów są niepuste, unikalne i istnieją w bazie danych, a wartości w centymetrach są większe od zera.
+    /// </remarks>
+    /// <param name="request">Dane nowego ubrania oraz lista jego pomiarów.</param>
+    /// <returns>Utworzone ubranie wraz z nagłówkiem lokalizacji nowego zasobu.</returns>
     [HttpPost]
+    [ProducesResponseType(typeof(GarmentResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> CreateGarment(
         CreateGarmentRequest request)
     {
@@ -117,8 +151,22 @@ public class GarmentsController : ControllerBase
             MapToResponse(createdGarment));
     }
 
-    // PUT: api/garments/{id}
+    /// <summary>
+    /// Aktualizuje dane oraz komplet pomiarów wskazanego ubrania użytkownika.
+    /// </summary>
+    /// <remarks>
+    /// Wymaga poprawnego tokenu JWT w nagłówku <c>Authorization: Bearer &lt;token&gt;</c>.
+    /// Dotyczy wyłącznie ubrania należącego do zalogowanego użytkownika.
+    /// Dotychczasowe pomiary ubrania zostają zastąpione nową listą z żądania po uprzedniej walidacji.
+    /// </remarks>
+    /// <param name="id">Identyfikator aktualizowanego ubrania (GUID).</param>
+    /// <param name="request">Zaktualizowane dane ubrania oraz nowa lista pomiarów.</param>
+    /// <returns>Brak treści (<c>204 No Content</c>) po pomyślnej aktualizacji.</returns>
     [HttpPut("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateGarment(
         Guid id,
         CreateGarmentRequest request)
@@ -162,8 +210,19 @@ public class GarmentsController : ControllerBase
         return NoContent();
     }
 
-    // DELETE: api/garments/{id}
+    /// <summary>
+    /// Usuwa wskazane ubranie z garderoby zalogowanego użytkownika.
+    /// </summary>
+    /// <remarks>
+    /// Wymaga poprawnego tokenu JWT w nagłówku <c>Authorization: Bearer &lt;token&gt;</c>.
+    /// Operacja jest nieodwracalna i dotyczy wyłącznie ubrania należącego do bieżącego użytkownika.
+    /// </remarks>
+    /// <param name="id">Identyfikator usuwanego ubrania (GUID).</param>
+    /// <returns>Brak treści (<c>204 No Content</c>) po pomyślnym usunięciu ubrania.</returns>
     [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteGarment(Guid id)
     {
         var userId = GetCurrentUserId();
