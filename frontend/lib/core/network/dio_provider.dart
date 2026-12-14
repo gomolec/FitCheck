@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../features/auth/application/auth_controller.dart';
 import '../constants/env.dart';
 import '../storage/secure_storage.dart';
 import 'auth_interceptor.dart';
@@ -21,7 +22,13 @@ Dio dio(Ref ref) {
     ),
   );
 
-  dio.interceptors.add(AuthInterceptor(ref.watch(tokenStorageProvider)));
+  dio.interceptors.add(
+    AuthInterceptor(
+      ref.watch(tokenStorageProvider),
+      onUnauthorized: () =>
+          ref.read(authControllerProvider.notifier).expireSession(),
+    ),
+  );
 
   if (kDebugMode) {
     // Request bodies are not logged: they can contain passwords.

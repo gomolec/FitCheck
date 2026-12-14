@@ -14,14 +14,28 @@ class TokenStorage {
   Future<String?> readAccessToken() =>
       _storage.read(key: StorageKeys.accessToken);
 
+  Future<DateTime?> readAccessTokenExpiresAt() async {
+    final raw = await _storage.read(key: StorageKeys.accessTokenExpiresAt);
+    return raw == null ? null : DateTime.tryParse(raw)?.toUtc();
+  }
+
   Future<String?> readRefreshToken() =>
       _storage.read(key: StorageKeys.refreshToken);
 
   Future<void> saveTokens({
     required String accessToken,
+    DateTime? expiresAt,
     String? refreshToken,
   }) async {
     await _storage.write(key: StorageKeys.accessToken, value: accessToken);
+    if (expiresAt != null) {
+      await _storage.write(
+        key: StorageKeys.accessTokenExpiresAt,
+        value: expiresAt.toUtc().toIso8601String(),
+      );
+    } else {
+      await _storage.delete(key: StorageKeys.accessTokenExpiresAt);
+    }
     if (refreshToken != null) {
       await _storage.write(key: StorageKeys.refreshToken, value: refreshToken);
     }
@@ -29,6 +43,7 @@ class TokenStorage {
 
   Future<void> clear() async {
     await _storage.delete(key: StorageKeys.accessToken);
+    await _storage.delete(key: StorageKeys.accessTokenExpiresAt);
     await _storage.delete(key: StorageKeys.refreshToken);
   }
 }

@@ -1,5 +1,6 @@
 /// Route paths.
 abstract final class AppRoutes {
+  static const splash = '/splash';
   static const check = '/';
   static const login = '/login';
   static const addGarment = '/add-garment';

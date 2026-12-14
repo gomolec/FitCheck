@@ -10,10 +10,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// Repository stub that never touches the network or secure storage.
 class _FakeAuthRepository implements AuthRepository {
-  _FakeAuthRepository({this.loginError});
+  _FakeAuthRepository({this.loginError, this.loggedIn = false});
 
   final AuthException? loginError;
-  bool loggedIn = false;
+  bool loggedIn;
 
   @override
   Future<bool> hasSession() async => loggedIn;
@@ -48,7 +48,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(const SettingsScreen(), _FakeAuthRepository()),
+      _app(const SettingsScreen(), _FakeAuthRepository(loggedIn: true)),
     );
     await tester.pumpAndSettle();
 
@@ -102,6 +102,8 @@ void main() {
     final repo = _FakeAuthRepository();
     await tester.pumpWidget(_app(const LoginScreen(), repo));
 
+    await tester.enterText(find.byType(TextField).first, 'admin@fitcheck.pl');
+    await tester.enterText(find.byType(TextField).last, 'tajne123');
     await tester.ensureVisible(find.text('Zaloguj'));
     await tester.tap(find.text('Zaloguj'));
     await tester.pumpAndSettle();

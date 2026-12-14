@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,8 +17,11 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
   final _email = TextEditingController();
   final _password = TextEditingController();
+  bool _obscurePassword = true;
   bool _loading = false;
   String? _error;
 
@@ -28,7 +32,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  String? _validate(String email, String password) {
+    if (email.isEmpty) return 'Podaj adres e-mail.';
+    if (!_emailPattern.hasMatch(email)) return 'Podaj poprawny adres e-mail.';
+    if (password.isEmpty) return 'Podaj hasło.';
+    return null;
+  }
+
+  void _clearErrorOnEdit(String _) {
+    if (_error != null) setState(() => _error = null);
+  }
+
   Future<void> _submit() async {
+    if (_loading) return;
+
+    final email = _email.text.trim();
+    final password = _password.text;
+    final validationError = _validate(email, password);
+    if (validationError != null) {
+      setState(() => _error = validationError);
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error = null;
@@ -36,7 +61,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       await ref
           .read(authControllerProvider.notifier)
-          .login(email: _email.text.trim(), password: _password.text);
+          .login(email: email, password: password);
+      TextInput.finishAutofillContext();
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -149,63 +175,86 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget _buildForm(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildInputField(
-            context,
-            label: 'Email',
-            controller: _email,
-            hintText: 'test@example.com',
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
-            textInputAction: TextInputAction.next,
-          ),
-          const Gap(16),
-          _buildInputField(
-            context,
-            label: 'Hasło',
-            controller: _password,
-            hintText: '••••••••',
-            obscureText: true,
-            autofillHints: const [AutofillHints.password],
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _submit(),
-          ),
-          if (_error != null) ...[
+      child: AutofillGroup(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildInputField(
+              context,
+              label: 'Email',
+              controller: _email,
+              hintText: 'test@example.com',
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              textInputAction: TextInputAction.next,
+              enabled: !_loading,
+              onChanged: _clearErrorOnEdit,
+            ),
             const Gap(16),
-            Container(
+            _buildInputField(
+              context,
+              label: 'Hasło',
+              controller: _password,
+              hintText: '••••••••',
+              obscureText: _obscurePassword,
+              autofillHints: const [AutofillHints.password],
+              textInputAction: TextInputAction.done,
+              enabled: !_loading,
+              onChanged: _clearErrorOnEdit,
+              onSubmitted: (_) => _submit(),
+              suffixIcon: IconButton(
+                tooltip: _obscurePassword ? 'Pokaż hasło' : 'Ukryj hasło',
+                onPressed: _loading
+                    ? null
+                    : () => setState(
+                        () => _obscurePassword = !_obscurePassword,
+                      ),
+                icon: Icon(
+                  _obscurePassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  color: context.colors.ink2,
+                ),
+              ),
+            ),
+            if (_error != null) ...[
+              const Gap(16),
+              Container(
+                width: double.infinity,
+                color: context.colors.badBg,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Text(
+                  _error!,
+                  style: context.typo.small.copyWith(color: context.colors.bad),
+                ),
+              ),
+            ],
+            const Gap(24),
+            SizedBox(
               width: double.infinity,
-              color: context.colors.badBg,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Text(
-                _error!,
-                style: context.typo.small.copyWith(color: context.colors.bad),
+              height: 56,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: context.colors.ink,
+                  foregroundColor: context.colors.inkInverse,
+                  disabledBackgroundColor: context.colors.sunken,
+                  disabledForegroundColor: context.colors.ink2,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.zero,
+                  ),
+                ),
+                onPressed: _loading ? null : _submit,
+                child: Text(
+                  _loading ? 'Logowanie...' : 'Zaloguj',
+                  style: context.typo.label,
+                ),
               ),
             ),
           ],
-          const Gap(24),
-          SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: context.colors.ink,
-                foregroundColor: context.colors.inkInverse,
-                disabledBackgroundColor: context.colors.sunken,
-                disabledForegroundColor: context.colors.ink2,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.zero,
-                ),
-              ),
-              onPressed: _loading ? null : _submit,
-              child: Text(
-                _loading ? 'Logowanie...' : 'Zaloguj',
-                style: context.typo.label,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -216,10 +265,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     required TextEditingController controller,
     required String hintText,
     bool obscureText = false,
+    bool enabled = true,
     TextInputType? keyboardType,
     Iterable<String>? autofillHints,
     TextInputAction? textInputAction,
+    ValueChanged<String>? onChanged,
     ValueChanged<String>? onSubmitted,
+    Widget? suffixIcon,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,15 +286,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: TextField(
             controller: controller,
             obscureText: obscureText,
+            enabled: enabled,
             keyboardType: keyboardType,
             autofillHints: autofillHints,
             textInputAction: textInputAction,
+            onChanged: onChanged,
             onSubmitted: onSubmitted,
             style: context.typo.body.copyWith(color: context.colors.ink),
             decoration: InputDecoration(
               hintText: hintText,
               hintStyle: context.typo.body.copyWith(color: context.colors.ink2),
               border: InputBorder.none,
+              suffixIcon: suffixIcon,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 16,

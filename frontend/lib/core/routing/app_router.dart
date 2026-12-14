@@ -11,6 +11,7 @@ import '../../features/measurements/presentation/measurements_screen.dart';
 import '../../features/scanner/presentation/garment_scanner_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/wardrobe/presentation/wardrobe_screen.dart';
+import '../theme/theme_context_extension.dart';
 import 'app_routes.dart';
 import 'main_shell.dart';
 
@@ -28,17 +29,23 @@ GoRouter appRouter(Ref ref) {
   );
 
   return GoRouter(
-    initialLocation: AppRoutes.check,
+    initialLocation: AppRoutes.splash,
     refreshListenable: session,
     redirect: (context, state) {
-      final loggedIn = session.value.value;
-      if (loggedIn == null) return null; // Session still loading.
+      final authState = session.value;
+      final atSplash = state.matchedLocation == AppRoutes.splash;
+      if (authState.isLoading) return atSplash ? null : AppRoutes.splash;
 
+      final loggedIn = authState.value ?? false;
       final atLogin = state.matchedLocation == AppRoutes.login;
       if (!loggedIn) return atLogin ? null : AppRoutes.login;
-      return atLogin ? AppRoutes.check : null;
+      return (atLogin || atSplash) ? AppRoutes.check : null;
     },
     routes: [
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (context, state) => const _SessionLoadingScreen(),
+      ),
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => const LoginScreen(),
@@ -95,4 +102,18 @@ GoRouter appRouter(Ref ref) {
       ),
     ],
   );
+}
+
+class _SessionLoadingScreen extends StatelessWidget {
+  const _SessionLoadingScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.colors.ground,
+      body: Center(
+        child: CircularProgressIndicator(color: context.colors.ink),
+      ),
+    );
+  }
 }
