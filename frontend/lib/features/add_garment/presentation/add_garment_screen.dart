@@ -8,7 +8,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/theme_context_extension.dart';
 import '../data/garment_repository.dart';
 import '../domain/garment.dart';
-import 'widgets/garment_form_widgets.dart';
+import '../../../core/widgets/form_widgets.dart';
 
 /// Three-step flow: garment › measurements › share code.
 class AddGarmentScreen extends ConsumerStatefulWidget {
