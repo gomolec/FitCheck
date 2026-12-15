@@ -1,4 +1,7 @@
+using System.Security.Claims;
 using FitCheck.Api.DTOs.Garments;
+using FitCheck.Core.Entities;
+using FitCheck.Core.Matching;
 using FitCheck.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -39,15 +42,7 @@ public class SharedGarmentsController : ControllerBase
         string code,
         CancellationToken cancellationToken)
     {
-        var normalizedCode = code.Trim().ToUpperInvariant();
-
-        var shareCode = await _db.GarmentShareCodes
-            .AsNoTracking()
-            .Where(x =>
-                x.Code == normalizedCode &&
-                x.IsActive &&
-                (x.ExpiresAt == null ||
-                 x.ExpiresAt > DateTime.UtcNow))
+        var shareCode = await FindActiveShareCode(code)
             .Select(x => new
             {
                 x.Garment.Id,
@@ -80,5 +75,56 @@ public class SharedGarmentsController : ControllerBase
         };
 
         return Ok(response);
+    }
+
+    /// <summary>
+    /// Compares the garment shared by code with a garment owned by the authenticated user.
+    /// </summary>
+    [Authorize]
+    [HttpGet("{code}/fit")]
+    [ProducesResponseType(typeof(FitComparison), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<FitComparison>> CompareFit(
+        string code,
+        [FromQuery] Guid referenceGarmentId,
+        CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Unauthorized();
+
+        if (referenceGarmentId == Guid.Empty)
+            return BadRequest(new { message = "A reference garment ID is required." });
+
+        var reference = await _db.Garments.AsNoTracking()
+            .Include(g => g.Category)
+            .Include(g => g.Measurements)
+                .ThenInclude(m => m.MeasurementType)
+            .FirstOrDefaultAsync(g => g.Id == referenceGarmentId && g.UserId == userId, cancellationToken);
+
+        if (reference == null)
+            return NotFound(new { code = "referenceGarmentNotFound" });
+
+        var shareCode = await FindActiveShareCode(code)
+            .Include(x => x.Garment)
+                .ThenInclude(g => g.Category)
+            .Include(x => x.Garment)
+                .ThenInclude(g => g.Measurements)
+                .ThenInclude(m => m.MeasurementType)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (shareCode == null)
+            return NotFound(new { code = "shareCodeNotFound" });
+
+        return Ok(FitMatchingEngine.Compare(shareCode.Garment, reference));
+    }
+
+    private IQueryable<GarmentShareCode> FindActiveShareCode(string code)
+    {
+        var normalizedCode = code.Trim().ToUpperInvariant();
+        return _db.GarmentShareCodes.AsNoTracking()
+            .Where(x => x.Code == normalizedCode && x.IsActive &&
+                (x.ExpiresAt == null || x.ExpiresAt > DateTime.UtcNow));
     }
 }
